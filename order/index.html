@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wonder Gallery — Order Dashboard</title>
+  <meta name="description" content="Admin dashboard: assign and process orders. Mock mode enabled by default." />
+  <link rel="shortcut icon" href="https://i.ibb.co.com/SXtBp6d3/tracking.png" type="image/x-icon">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700,900&family=Material+Symbols+Rounded" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f7fbff; --card:#ffffff; --accent:#0b74c2; --accent-2:#00bfff; --muted:#4b6b7c; --radius:12px;
+      --max-width:1100px;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Poppins", Arial, sans-serif; background:var(--bg); color:#073047; -webkit-font-smoothing:antialiased; }
+    header { background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#fff; padding:12px 16px; position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between; gap:12px;}
+    .brand { display:flex; gap:12px; align-items:center; font-weight:900 }
+    .page { max-width:var(--max-width); margin:18px auto; padding:0 16px; }
+    .panel { background:var(--card); padding:12px; border-radius:var(--radius); box-shadow:0 10px 30px rgba(12,46,98,0.06); }
+    .auth { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    input, select, button { font:inherit; }
+    input[type="text"], input[type="password"], input[type="email"], input[type="username"] { padding:8px 10px; border-radius:8px; border:1px solid rgba(0,0,0,0.06); }
+    .btn { border:0; padding:8px 10px; border-radius:8px; font-weight:700; cursor:pointer; }
+    .btn-primary { background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#fff; }
+    .grid { display:grid; grid-template-columns: 1fr; gap:12px; margin-top:12px; }
+    @media(min-width:960px){ .grid { grid-template-columns: 1fr 420px; } }
+    .tabs { display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+    .tab { padding:8px 10px; border-radius:8px; background:rgba(10,40,80,0.04); cursor:pointer; font-weight:700 }
+    .tab.active { background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#fff }
+    .orders-list { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+    .order-card { background:linear-gradient(180deg,#fff,#f8fdff); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px; border-left:4px solid rgba(0,0,0,0.03); }
+    .order-row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .order-meta { font-size:.9rem; color:var(--muted); }
+    .order-actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .small { font-size:.88rem; color:var(--muted); }
+    .pill { padding:6px 8px; border-radius:8px; font-weight:800; color:#fff; }
+    .pill-new { background:#f59e0b }
+    .pill-received { background:#2563eb }
+    .pill-completed { background:#10b981 }
+    .danger { background:#ef4444; color:#fff; padding:6px 8px; border-radius:8px }
+    .section-title { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .filters { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+    .empty { text-align:center; color:var(--muted); padding:18px;}
+    .modal-backdrop { position:fixed; inset:0; background:rgba(2,10,20,0.5); display:flex; align-items:center; justify-content:center; z-index:200; }
+    .modal { background:#fff; padding:12px; border-radius:10px; max-width:920px; width:95%; }
+    #toast { position:fixed; right:18px; bottom:18px; background:rgba(3,59,92,0.95); color:#fff; padding:10px 14px; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.18); display:none; z-index:300; font-weight:700; }
+    #usernameInput, #passwordInput { width:200px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="https://i.ibb.co.com/mF27dYLT/Untitled-design-1.png" alt="Logo" style="max-height: 40px;">
+      <div>Wonder Gallery — Admin Dashboard</div>
+    </div>
+
+    <div class="auth" id="authPanel">
+      <div id="signedOutUI" style="display:flex; gap:8px; align-items:center">
+        <input id="usernameInput" placeholder="username or email" type="text"/>
+        <input id="passwordInput" placeholder="password" type="password" />
+        <button id="signInBtn" class="btn btn-primary">Sign In</button>
+      </div>
+      <div id="signedInUI" style="display:none; gap:8px; align-items:center">
+        <div id="adminBadge" class="small">Signed as <strong id="adminName"></strong></div>
+        <button id="signOutBtn" class="btn">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap">
+        <div>
+          <h2 style="margin:0">Orders Workflow</h2>
+          <div class="small">Mock mode by default. Toggle to Firebase in configuration to enable real Auth/Firestore.</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <div class="section-title">
+            <div style="display:flex; flex-direction:column">
+              <div style="display:flex; gap:8px; align-items:center">
+                <div id="tabs" class="tabs">
+                  <div class="tab active" data-tab="new">🟡 New Orders</div>
+                  <div class="tab" data-tab="received">🔵 My Received</div>
+                  <div class="tab" data-tab="completed">🟢 My Completed</div>
+                </div>
+                <div class="small" id="realtimeIndicator" style="margin-left:6px">Realtime</div>
+              </div>
+              <div class="filters" style="margin-top:8px">
+                <input id="filterSearch" placeholder="Search by order id or contact" style="padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)">
+                <button id="refreshBtn" class="btn">Refresh</button>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+              <button id="exportBtn" class="btn">Export</button>
+              <div id="mockAdminList" class="small" style="display:none"></div>
+            </div>
+          </div>
+
+          <div id="listsWrap" style="margin-top:12px">
+            <div id="newList" class="orders-list"></div>
+            <div id="receivedList" class="orders-list" style="display:none"></div>
+            <div id="completedList" class="orders-list" style="display:none"></div>
+            <div id="emptyNote" class="empty" style="display:none">No orders in this section.</div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="panel">
+            <h4 style="margin:0">Admin</h4>
+            <div style="margin-top:8px">
+              <div id="adminInfo" class="small">Not signed in</div>
+            </div>
+            <hr style="margin:12px 0">
+            <div id="selectedOrderPanel" style="display:none"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div id="orderModal" style="display:none"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+  const defaultMode = 'firebase';
+  let MODE = defaultMode;
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAAxd5YMkan5xfiIoR8yGOhVg168ZZoFqY",
+    authDomain: "wonder-collection.firebaseapp.com",
+    projectId: "wonder-collection",
+    storageBucket: "wonder-collection.firebasestorage.app",
+    messagingSenderId: "480185560736",
+    appId: "1:480185560736:web:9ec6ac3767454cf060a3c5"
+  };
+
+  const MOCK_ORDERS_KEY = 'wg_mock_orders_v1';
+  const MOCK_ADMINS = [
+    { username: 'adnan', password: 'adnan123', displayName: 'Adnan' },
+    { username: 'samir', password: 'samir123', displayName: 'Samir' }
+  ];
+
+  const signedOutUI = document.getElementById('signedOutUI');
+  const signedInUI = document.getElementById('signedInUI');
+  const usernameInput = document.getElementById('usernameInput');
+  const passwordInput = document.getElementById('passwordInput');
+  const signInBtn = document.getElementById('signInBtn');
+  const signOutBtn = document.getElementById('signOutBtn');
+  const adminBadge = document.getElementById('adminBadge');
+  const adminNameEl = document.getElementById('adminName');
+  const adminInfo = document.getElementById('adminInfo');
+  const tabs = document.getElementById('tabs');
+  const newList = document.getElementById('newList');
+  const receivedList = document.getElementById('receivedList');
+  const completedList = document.getElementById('completedList');
+  const filterSearch = document.getElementById('filterSearch');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const tabEls = document.querySelectorAll('.tab');
+  const realtimeIndicator = document.getElementById('realtimeIndicator');
+  const mockAdminList = document.getElementById('mockAdminList');
+  const toastEl = document.getElementById('toast');
+
+  let currentAdmin = null;
+  let currentTab = 'new';
+  let mockOrders = [];
+  let firebaseApp = null;
+  let firebaseAuth = null;
+  let firebaseDb = null;
+  let unsubscribeNew = null, unsubscribeReceived = null, unsubscribeCompleted = null;
+
+  function showToast(msg, ms = 3200){
+    if(!toastEl) { alert(msg); return; }
+    toastEl.textContent = msg;
+    toastEl.style.display = 'block';
+    setTimeout(()=> { toastEl.style.display = 'none'; }, ms);
+  }
+
+  function showAlert(msg){
+    try { alert(msg); } catch(e) { }
+    showToast(msg, 3500);
+  }
+
+  function readMockOrders(){
+    try { return JSON.parse(localStorage.getItem(MOCK_ORDERS_KEY) || '[]'); } catch(e){ return []; }
+  }
+
+  function writeMockOrders(arr){ 
+    localStorage.setItem(MOCK_ORDERS_KEY, JSON.stringify(arr)); 
+    localStorage.setItem(MOCK_ORDERS_KEY + '_updatedAt', Date.now()); 
+  }
+
+  function onSignedOutUI(){
+    signedOutUI.style.display = 'flex';
+    signedInUI.style.display = 'none';
+    adminInfo.textContent = 'Not signed in';
+    currentAdmin = null;
+    stopRealtimeListeners();
+    renderAllLists();
+  }
+
+  function onSignedInUI(){
+    signedOutUI.style.display = 'none';
+    signedInUI.style.display = 'flex';
+    adminNameEl.textContent = currentAdmin.displayName || currentAdmin.username;
+    adminInfo.textContent = `Signed in as ${currentAdmin.username}`;
+    startRealtimeListeners();
+  }
+
+  tabEls.forEach(t => t.addEventListener('click', () => {
+    tabEls.forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    currentTab = t.dataset.tab;
+    renderTabVisibility();
+    renderAllLists();
+  }));
+
+  function renderTabVisibility(){
+    newList.style.display = (currentTab === 'new') ? 'flex' : 'none';
+    receivedList.style.display = (currentTab === 'received') ? 'flex' : 'none';
+    completedList.style.display = (currentTab === 'completed') ? 'flex' : 'none';
+  }
+
+  filterSearch.addEventListener('input', () => renderAllLists());
+
+  exportBtn.addEventListener('click', () => {
+    const list = getVisibleOrdersForExport();
+    downloadCsv(list, `orders_${currentAdmin ? currentAdmin.username : 'anon'}_${new Date().toISOString().slice(0,10)}.csv`);
+    showAlert(`Exported ${list.length} order(s).`);
+  });
+
+  function downloadCsv(arr, filename){
+    if(!arr || !arr.length){ showAlert('No orders to export.'); return; }
+    const rows = arr.map(o => ({
+      id: o.id,
+      createdAt: o.createdAt ? (o.createdAt.toDate ? o.createdAt.toDate().toISOString() : o.createdAt) : '',
+      contact: o.customerContact || '',
+      items: (o.items || []).map(i => `${i.title} x${i.qty}`).join(' | '),
+      subtotal: o.subtotal || '',
+      shipping: o.shipping || '',
+      total: o.total || '',
+      status: o.status || ''
+    }));
+    const header = Object.keys(rows[0]).join(',');
+    const csv = [header].concat(rows.map(r => Object.values(r).map(v => `"${String(v).replace(/"/g,'""')}"`).join(','))).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  }
+
+  function getVisibleOrdersForExport(){
+    if(!currentAdmin) return [];
+    return filterAndMapVisible(MODE === 'mock' ? readMockOrders() : (mockOrders || []));
+  }
+
+  function filterAndMapVisible(arr){
+    const q = (filterSearch.value || '').trim().toLowerCase();
+    return arr.filter(o => {
+      const isNew = (o.status === 'new' && (o.assignedTo === null || o.assignedTo === undefined));
+      const isOwn = (o.assignedTo === currentAdmin.username);
+      if(!(isNew || isOwn)) return false;
+      if(q){
+        const hay = (o.id + ' ' + (o.customerContact||'') + ' ' + ((o.items||[]).map(i=>i.title).join(' '))).toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+  }
+
+  signInBtn.addEventListener('click', async ()=>{
+    const username = (usernameInput.value || '').trim();
+    const password = (passwordInput.value || '').trim();
+    if(!username || !password){ showAlert('Please enter username and password'); return; }
+
+    if(MODE === 'mock'){
+      const admin = MOCK_ADMINS.find(a => a.username === username && a.password === password);
+      if(!admin){ showAlert('Invalid credentials (mock). Use adnan/adnan123 or samir/samir123'); return; }
+      currentAdmin = { username: admin.username, displayName: admin.displayName || admin.username, uid: 'MOCK-' + admin.username };
+      onSignedInUI();
+      showAlert(`Signed in as ${currentAdmin.username}`);
+      mockAdminList.style.display = 'none';
+      usernameInput.value = '';
+      passwordInput.value = '';
+      return;
+    } else {
+      try {
+        await initFirebase();
+        const { getAuth, signInWithEmailAndPassword } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js');
+        const auth = getAuth(firebaseApp);
+        const cred = await signInWithEmailAndPassword(auth, username, password);
+        const uid = cred.user.uid;
+        const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+        const db = firebaseDb;
+        const adminDoc = await getDoc(doc(db, 'admins', uid));
+        if(!adminDoc.exists() || adminDoc.data().role !== 'admin'){
+          showAlert('Signed in but not an admin. Contact project owner.');
+          return;
+        }
+        currentAdmin = { username, uid, displayName: username };
+        onSignedInUI();
+        showAlert(`Signed in successfully`);
+      } catch(err){
+        console.error(err);
+        showAlert('Sign in failed: ' + (err.message || err));
+      }
+    }
+  });
+
+  signOutBtn.addEventListener('click', async () => {
+    if(MODE === 'mock'){
+      currentAdmin = null; onSignedOutUI();
+      showAlert('Signed out (mock).');
+    } else {
+      try {
+        const { getAuth } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js');
+        const auth = getAuth(firebaseApp);
+        await auth.signOut();
+        currentAdmin = null; onSignedOutUI();
+        showAlert('Signed out.');
+      } catch(err){
+        console.error(err);
+        showAlert('Sign out failed: ' + (err.message || err));
+      }
+    }
+  });
+
+  refreshBtn.addEventListener('click', async () => {
+    await manualRefresh();
+  });
+
+  async function manualRefresh(){
+    if(!currentAdmin){
+      showAlert('Sign in first.');
+      return;
+    }
+
+    try {
+      await initFirebase();
+      const { collection, query, where, getDocs, orderBy } =
+        await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+
+      const db = firebaseDb;
+
+      const newSnap = await getDocs(
+        query(
+          collection(db,'orders'),
+          where('status','==','new'),
+          where('assignedTo','==', null),
+          orderBy('createdAt','desc')
+        )
+      );
+
+      const recSnap = await getDocs(
+        query(
+          collection(db,'orders'),
+          where('status','==','received'),
+          where('assignedToUid','==', currentAdmin.uid),
+          orderBy('createdAt','desc')
+        )
+      );
+
+      const compSnap = await getDocs(
+        query(
+          collection(db,'orders'),
+          where('status','==','completed'),
+          where('assignedToUid','==', currentAdmin.uid),
+          orderBy('createdAt','desc')
+        )
+      );
+
+      const arr = [];
+      newSnap.forEach(d => arr.push({ id:d.id, ...d.data() }));
+      recSnap.forEach(d => arr.push({ id:d.id, ...d.data() }));
+      compSnap.forEach(d => arr.push({ id:d.id, ...d.data() }));
+
+      mockOrders = arr;
+      renderAllLists();
+
+    } catch(err){
+      console.error(err);
+      showAlert('Refresh failed: ' + err.message);
+    }
+  }
+
+  function startRealtimeListeners(){
+    stopRealtimeListeners();
+    if(!currentAdmin) return;
+    if(MODE === 'mock'){
+      mockOrders = readMockOrders();
+      renderAllLists();
+      window.addEventListener('storage', mockStorageListener);
+    } else {
+      startFirebaseListenersForAdmin().catch(err => console.error('Error:', err));
+    }
+  }
+
+  function stopRealtimeListeners(){
+    if(MODE === 'mock'){
+      window.removeEventListener('storage', mockStorageListener);
+    } else {
+      if(unsubscribeNew){ unsubscribeNew(); unsubscribeNew=null; }
+      if(unsubscribeReceived){ unsubscribeReceived(); unsubscribeReceived=null; }
+      if(unsubscribeCompleted){ unsubscribeCompleted(); unsubscribeCompleted=null; }
+    }
+  }
+
+  function mockStorageListener(e){
+    if(e.key === (MOCK_ORDERS_KEY + '_updatedAt') || e.key === MOCK_ORDERS_KEY){
+      mockOrders = readMockOrders();
+      renderAllLists();
+    }
+  }
+
+  function renderAllLists(){
+    if(!currentAdmin){
+      newList.innerHTML = '<div class="empty">Sign in to view orders.</div>';
+      receivedList.innerHTML = '<div class="empty">Sign in to view orders.</div>';
+      completedList.innerHTML = '<div class="empty">Sign in to view orders.</div>';
+      return;
+    }
+    populateListsFromArray(MODE === 'mock' ? readMockOrders() : (mockOrders || []));
+  }
+
+  function populateListsFromArray(arr){
+    const q = (filterSearch.value || '').trim().toLowerCase();
+    const newOrders = arr.filter(o => (o.status === 'new' && (o.assignedTo === null || o.assignedTo === undefined)));
+    const received = arr.filter(o => (o.assignedTo === currentAdmin.username && o.status === 'received'));
+    const completed = arr.filter(o => (o.assignedTo === currentAdmin.username && o.status === 'completed'));
+
+    function applySearch(list){
+      if(!q) return list;
+      return list.filter(o => {
+        const hay = (o.id + ' ' + (o.customerContact||'') + ' ' + ((o.items||[]).map(i=>i.title).join(' '))).toLowerCase();
+        return hay.includes(q);
+      });
+    }
+    renderOrderCards(newList, applySearch(newOrders), 'new');
+    renderOrderCards(receivedList, applySearch(received), 'received');
+    renderOrderCards(completedList, applySearch(completed), 'completed');
+  }
+
+  function renderOrderCards(container, arr, section){
+    container.innerHTML = '';
+    if(!arr || arr.length === 0){
+      container.innerHTML = '<div class="empty">No orders.</div>';
+      return;
+    }
+    arr.forEach(o => {
+      const card = document.createElement('div'); 
+      card.className = 'order-card';
+      const created = o.createdAt ? (o.createdAt.toDate ? o.createdAt.toDate().toLocaleString() : new Date(o.createdAt).toLocaleString()) : '';
+      card.innerHTML = `
+        <div class="order-row">
+          <div><strong>${escapeHtml(o.id)}</strong><div class="order-meta">${created} · ${escapeHtml(o.customerContact || 'guest')}</div></div>
+          <div style="text-align:right">
+            <div style="margin-bottom:6px">${renderStatusPill(o.status)}</div>
+            <div class="order-actions"></div>
+          </div>
+        </div>
+        <div class="small" style="margin-top:4px">${escapeHtml((o.items || []).map(i => `${i.title} x${i.qty}`).join(', '))}</div>
+      `;
+      const actions = card.querySelector('.order-actions');
+      const viewBtn = document.createElement('button'); 
+      viewBtn.className='btn'; 
+      viewBtn.textContent='View'; 
+      viewBtn.addEventListener('click', ()=> openOrderModal(o));
+      actions.appendChild(viewBtn);
+
+      if(section === 'new'){
+        const receiveBtn = document.createElement('button'); 
+        receiveBtn.className='btn btn-primary'; 
+        receiveBtn.textContent='Receive Order';
+        receiveBtn.addEventListener('click', ()=> receiveOrder(o.id));
+        actions.appendChild(receiveBtn);
+      } else if(section === 'received'){
+        const completeBtn = document.createElement('button'); 
+        completeBtn.className='btn btn-primary'; 
+        completeBtn.textContent='Complete Order';
+        completeBtn.addEventListener('click', ()=> completeOrder(o.id));
+        actions.appendChild(completeBtn);
+      } else if(section === 'completed'){
+        const done = document.createElement('span'); 
+        done.className='small'; 
+        done.textContent='Completed';
+        actions.appendChild(done);
+      }
+
+      if(o.assignedTo === currentAdmin.username || (o.status === 'new' && !o.assignedTo)){
+        const del = document.createElement('button'); 
+        del.className='btn'; 
+        del.style.color='#b03'; 
+        del.textContent='Delete'; 
+        del.addEventListener('click', ()=> deleteOrder(o.id));
+        actions.appendChild(del);
+      }
+
+      container.appendChild(card);
+    });
+  }
+
+  function renderStatusPill(status){
+    if(status === 'new') return `<span class="pill pill-new">new</span>`;
+    if(status === 'received') return `<span class="pill pill-received">received</span>`;
+    if(status === 'completed') return `<span class="pill pill-completed">completed</span>`;
+    return `<span class="pill">${escapeHtml(String(status))}</span>`;
+  }
+
+  function openOrderModal(o){
+    const modalRoot = document.getElementById('orderModal');
+    const created = o.createdAt ? (o.createdAt.toDate ? o.createdAt.toDate().toLocaleString() : new Date(o.createdAt).toLocaleString()) : '';
+    const itemsHtml = (o.items || []).map(i => `<li>${escapeHtml(i.title)} — ${i.qty} × ৳${Number(i.price||0).toFixed(2)}</li>`).join('');
+    const batchesHtml = (o.batches || []).map(b => `<li>${escapeHtml(b.title)} — ${b.qty} × codes: ${escapeHtml((b.codes||[]).join(', '))}</li>`).join('');
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal">
+          <div style="display:flex; justify-content:space-between; align-items:center">
+            <h3 style="margin:0">Order ${escapeHtml(o.id)}</h3>
+            <div><button id="modalCloseBtn">Close</button></div>
+          </div>
+          <div style="margin-top:8px" class="small">Created: ${created} · Status: <strong>${escapeHtml(o.status)}</strong></div>
+          <hr style="margin:12px 0">
+          <div style="display:flex; gap:12px; flex-wrap:wrap">
+            <div style="flex:1; min-width:220px">
+              <h4 style="margin:6px 0">Customer</h4>
+              <div class="small">${escapeHtml(o.customerContact || '')}</div>
+              ${o.customerNote ? `<div style="margin-top:8px"><strong>Note</strong><div class="small">${escapeHtml(o.customerNote)}</div></div>` : ''}
+            </div>
+            <div style="flex:1; min-width:220px">
+              <h4 style="margin:6px 0">Items</h4>
+              <ul class="small" style="margin:6px 0 0 16px">${itemsHtml || '<li>(no items)</li>'}</ul>
+              <h4 style="margin:10px 0 6px">Batches</h4>
+              <ul class="small" style="margin:6px 0 0 16px">${batchesHtml || '<li>(no batches)</li>'}</ul>
+            </div>
+          </div>
+          <hr style="margin:12px 0">
+          <div style="display:flex; justify-content:flex-end; gap:8px">
+            <select id="modalStatus" style="padding:8px;border-radius:8px">
+              <option value="new">new</option>
+              <option value="received">received</option>
+              <option value="completed">completed</option>
+            </select>
+            <button id="modalSetStatus" class="btn btn-primary">Set Status</button>
+            <button id="modalAddNote" class="btn">Add Note</button>
+            <button id="modalCloseDelete" class="btn" style="color:#b03">Delete</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('modalCloseBtn').addEventListener('click', ()=> { modalRoot.innerHTML=''; modalRoot.style.display='none'; });
+    modalRoot.style.display = 'block';
+    document.getElementById('modalSetStatus').addEventListener('click', async () => {
+      const newStatus = document.getElementById('modalStatus').value;
+      await changeStatus(o.id, newStatus);
+      modalRoot.innerHTML=''; modalRoot.style.display='none';
+    });
+    document.getElementById('modalAddNote').addEventListener('click', async () => {
+      const note = prompt('Internal note (visible to admins only):');
+      if(!note) return;
+      await addInternalNote(o.id, note);
+      modalRoot.innerHTML=''; modalRoot.style.display='none';
+    });
+    document.getElementById('modalCloseDelete').addEventListener('click', async () => {
+      if(confirm('Delete order?')){ await deleteOrder(o.id); modalRoot.innerHTML=''; modalRoot.style.display='none'; }
+    });
+  }
+
+  async function receiveOrder(orderId){
+    if(!confirm('Receive this order? It will be assigned to you.')) return;
+
+    if(MODE === 'mock'){
+      const arr = readMockOrders();
+      const order = arr.find(o => o.id === orderId);
+      if(order && order.status === 'new' && !order.assignedTo){
+        order.status = 'received';
+        order.assignedTo = currentAdmin.username;
+        order.assignedToUid = currentAdmin.uid;
+        order.updatedAt = new Date().toISOString();
+        writeMockOrders(arr);
+        showAlert(`Order ${orderId} received.`);
+        renderAllLists();
+      }
+      return;
+    }
+
+    try {
+      const { doc, getDoc, updateDoc } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+      const dref = doc(firebaseDb, 'orders', orderId);
+      const snap = await getDoc(dref);
+
+      if(!snap.exists()) return showAlert('Order not found.');
+
+      const data = snap.data();
+
+      if(data.status !== 'new' || data.assignedTo || data.assignedToUid){
+        return showAlert('Order already assigned.');
+      }
+
+      await updateDoc(dref, {
+        status: 'received',
+        assignedTo: currentAdmin.username,
+        assignedToUid: currentAdmin.uid,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentAdmin.username
+      });
+
+      showAlert(`Order ${orderId} received.`);
+    } catch(err){
+      console.error(err);
+      showAlert('Failed to receive order: ' + err.message);
+    }
+  }
+
+  async function completeOrder(orderId){
+    if(!confirm('Mark this order as completed?')) return;
+
+    if(MODE === 'mock'){
+      const arr = readMockOrders();
+      const order = arr.find(o => o.id === orderId);
+      if(order && order.assignedToUid === currentAdmin.uid){
+        order.status = 'completed';
+        order.updatedAt = new Date().toISOString();
+        writeMockOrders(arr);
+        showAlert(`Order ${orderId} completed.`);
+        renderAllLists();
+      }
+      return;
+    }
+
+    try {
+      const { doc, getDoc, updateDoc } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+      const dref = doc(firebaseDb, 'orders', orderId);
+      const snap = await getDoc(dref);
+
+      if(!snap.exists()) return showAlert('Order not found.');
+
+      const data = snap.data();
+
+      if(data.assignedToUid !== currentAdmin.uid){
+        return showAlert('You are not assigned to this order.');
+      }
+
+      await updateDoc(dref, {
+        status: 'completed',
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentAdmin.username
+      });
+
+      showAlert(`Order ${orderId} completed.`);
+    } catch(err){
+      console.error(err);
+      showAlert('Failed to complete order: ' + err.message);
+    }
+  }
+
+  async function changeStatus(orderId, newStatus){
+    if(MODE === 'mock'){
+      const arr = readMockOrders();
+      const order = arr.find(o => o.id === orderId);
+      if(!order) return showAlert('Order not found.');
+
+      if(newStatus === 'received'){
+        if(order.status !== 'new' || order.assignedTo){
+          return showAlert('Cannot receive this order.');
+        }
+        order.status = 'received';
+        order.assignedTo = currentAdmin.username;
+        order.assignedToUid = currentAdmin.uid;
+        order.updatedAt = new Date().toISOString();
+        writeMockOrders(arr);
+        showAlert('Order claimed.');
+        renderAllLists();
+        return;
+      }
+
+      if(newStatus === 'completed'){
+        if(order.assignedToUid !== currentAdmin.uid){
+          return showAlert('Only assigned admin can complete.');
+        }
+        order.status = 'completed';
+        order.updatedAt = new Date().toISOString();
+        writeMockOrders(arr);
+        showAlert('Order completed.');
+        renderAllLists();
+        return;
+      }
+
+      return;
+    }
+
+    try {
+      const { doc, getDoc, updateDoc } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+      const dref = doc(firebaseDb, 'orders', orderId);
+      const snap = await getDoc(dref);
+
+      if(!snap.exists()) return showAlert('Order not found.');
+
+      const data = snap.data();
+
+      if(newStatus === 'received'){
+        if(data.status !== 'new' || data.assignedTo || data.assignedToUid){
+          return showAlert('Cannot receive this order.');
+        }
+
+        await updateDoc(dref, {
+          status: 'received',
+          assignedTo: currentAdmin.username,
+          assignedToUid: currentAdmin.uid,
+          updatedAt: new Date().toISOString(),
+          updatedBy: currentAdmin.username
+        });
+
+        showAlert(`Order claimed.`);
+        return;
+      }
+
+      if(newStatus === 'completed'){
+        if(data.assignedToUid !== currentAdmin.uid){
+          return showAlert('Only assigned admin can complete.');
+        }
+
+        await updateDoc(dref, {
+          status: 'completed',
+          updatedAt: new Date().toISOString(),
+          updatedBy: currentAdmin.username
+        });
+
+        showAlert(`Order completed.`);
+        return;
+      }
+
+      showAlert('Unsupported status change.');
+    } catch(err){
+      console.error(err);
+      showAlert('Failed to change status: ' + err.message);
+    }
+  }
+
+  async function addInternalNote(orderId, note){
+    if(MODE === 'mock'){
+      const arr = readMockOrders();
+      const order = arr.find(o => o.id === orderId);
+      if(!order) return showAlert('Order not found.');
+
+      if(!order.internalNotes) order.internalNotes = [];
+      order.internalNotes.push({
+        text: note,
+        by: currentAdmin.username,
+        at: new Date().toISOString()
+      });
+      writeMockOrders(arr);
+      showAlert('Internal note added.');
+      renderAllLists();
+      return;
+    }
+
+    try {
+      const { doc, getDoc, updateDoc, arrayUnion } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+      const dref = doc(firebaseDb, 'orders', orderId);
+      const snap = await getDoc(dref);
+
+      if(!snap.exists()) return showAlert('Order not found.');
+
+      const data = snap.data();
+
+      if(data.assignedToUid !== currentAdmin.uid){
+        return showAlert('Only assigned admin can add notes.');
+      }
+
+      await updateDoc(dref, {
+        internalNotes: arrayUnion({
+          text: note,
+          by: currentAdmin.username,
+          at: new Date().toISOString()
+        }),
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentAdmin.username
+      });
+
+      showAlert('Internal note added.');
+    } catch(err){
+      console.error(err);
+      showAlert('Failed to add note: ' + err.message);
+    }
+  }
+
+  async function deleteOrder(orderId){
+    if(!confirm('Permanently delete this order?')) return;
+
+    if(MODE === 'mock'){
+      const arr = readMockOrders();
+      const idx = arr.findIndex(o => o.id === orderId);
+      if(idx === -1) return showAlert('Order not found.');
+      const order = arr[idx];
+
+      const isUnassignedNew = order.status === 'new' && (!order.assignedTo || !order.assignedToUid);
+      const isAssignedToMe = order.assignedToUid === currentAdmin.uid && order.status !== 'completed';
+
+      if(!isUnassignedNew && !isAssignedToMe){
+        return showAlert('You cannot delete this order.');
+      }
+
+      arr.splice(idx, 1);
+      writeMockOrders(arr);
+      showAlert(`Order ${orderId} deleted.`);
+      renderAllLists();
+      return;
+    }
+
+    try {
+      const { doc, getDoc, deleteDoc } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+      const dref = doc(firebaseDb, 'orders', orderId);
+      const snap = await getDoc(dref);
+
+      if(!snap.exists()) return showAlert('Order not found.');
+
+      const data = snap.data();
+
+      const isUnassignedNew = data.status === 'new' && (!data.assignedTo || !data.assignedToUid);
+      const isAssignedToMe = data.assignedToUid === currentAdmin.uid && data.status !== 'completed';
+
+      if(!isUnassignedNew && !isAssignedToMe){
+        return showAlert('You cannot delete this order.');
+      }
+
+      await deleteDoc(dref);
+
+      showAlert(`Order ${orderId} deleted.`);
+    } catch(err){
+      console.error(err);
+      showAlert('Delete failed: ' + err.message);
+    }
+  }
+
+  async function initFirebase(){
+    if(firebaseApp) return;
+
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js');
+    const { getFirestore } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+    const { getAuth, setPersistence, browserLocalPersistence } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js');
+
+    firebaseApp = initializeApp(firebaseConfig);
+    firebaseDb = getFirestore(firebaseApp);
+    firebaseAuth = getAuth(firebaseApp);
+
+    await setPersistence(firebaseAuth, browserLocalPersistence);
+  }
+
+  async function startFirebaseListenersForAdmin(){
+    if(unsubscribeNew){ unsubscribeNew(); unsubscribeNew=null; }
+    if(unsubscribeReceived){ unsubscribeReceived(); unsubscribeReceived=null; }
+    if(unsubscribeCompleted){ unsubscribeCompleted(); unsubscribeCompleted=null; }
+
+    const { collection, query, where, orderBy, onSnapshot } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+
+    const qNew = query(collection(firebaseDb, 'orders'), where('status','==','new'), where('assignedTo','==', null), orderBy('createdAt', 'desc'));
+    unsubscribeNew = onSnapshot(qNew, snap => {
+      const arr = [];
+      snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+      mergeIntoMockOrders(arr);
+      renderAllLists();
+    }, err => console.error('snapshot error', err));
+
+    const qReceived = query(collection(firebaseDb, 'orders'), where('status','==','received'), where('assignedTo','==', currentAdmin.username), orderBy('createdAt','desc'));
+    unsubscribeReceived = onSnapshot(qReceived, snap => {
+      const arr = [];
+      snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+      mergeIntoMockOrders(arr);
+      renderAllLists();
+    }, err => console.error('snapshot error', err));
+
+    const qCompleted = query(collection(firebaseDb, 'orders'), where('status','==','completed'), where('assignedTo','==', currentAdmin.username), orderBy('createdAt','desc'));
+    unsubscribeCompleted = onSnapshot(qCompleted, snap => {
+      const arr = [];
+      snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+      mergeIntoMockOrders(arr);
+      renderAllLists();
+    }, err => console.error('snapshot error', err));
+  }
+
+  function mergeIntoMockOrders(arr){
+    mockOrders = mockOrders || [];
+    const map = new Map(mockOrders.map(o => [o.id, o]));
+    arr.forEach(o => map.set(o.id, o));
+    mockOrders = Array.from(map.values()).sort((a,b) => {
+      const ta = a.createdAt && a.createdAt.toDate ? a.createdAt.toDate().getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
+      const tb = b.createdAt && b.createdAt.toDate ? b.createdAt.toDate().getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
+      return tb - ta;
+    });
+  }
+
+  function escapeHtml(s){ 
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]); 
+  }
+
+  (function init(){
+    MODE = defaultMode;
+    realtimeIndicator.textContent = MODE === 'mock' ? 'Realtime (mock)' : 'Realtime (firebase)';
+    renderAllLists();
+    mockAdminList.style.display = MODE === 'mock' ? 'block' : 'none';
+    setupAuthListener();
+  })();
+
+  async function setupAuthListener(){
+    await initFirebase();
+
+    const { onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js');
+
+    onAuthStateChanged(firebaseAuth, async (user) => {
+      if(user){
+        const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js');
+
+        const adminDoc = await getDoc(doc(firebaseDb, 'admins', user.uid));
+
+        if(adminDoc.exists()){
+          currentAdmin = {
+            username: adminDoc.data().username,
+            displayName: adminDoc.data().displayName || adminDoc.data().username,
+            uid: user.uid
+          };
+
+          onSignedInUI();
+        } else {
+          onSignedOutUI();
+        }
+
+      } else {
+        onSignedOutUI();
+      }
+    });
+  }
+
+  window._adminDashboard = {
+    MODE,
+    mockOrdersKey: MOCK_ORDERS_KEY,
+    createMockOrder: (order) => {
+      const arr = readMockOrders(); 
+      arr.unshift(order); 
+      writeMockOrders(arr);
+      showToast('Mock order created');
+    }
+  };
+
+  </script>
+</body>
+</html>

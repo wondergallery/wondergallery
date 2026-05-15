@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wonder Gallery — Checkout</title>
+  <meta name="description" content="Checkout — Wonder Gallery. Create orders (no Messenger). Mock mode enabled by default." />
+  <link rel="shortcut icon" href="https://i.ibb.co.com/HTY49vjJ/cart.png" type="image/x-icon">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700;900&family=Material+Symbols+Rounded" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f5fbff;
+      --accent:#00bfff;
+      --accent-2:#2a6dd1;
+      --text:#07233a;
+      --muted-text:#4b6b7c;
+      --radius:12px;
+      --card-shadow: 0 8px 28px rgba(12, 46, 98, 0.28);
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family:"Poppins", Arial, sans-serif;
+      background: linear-gradient(135deg, #f5fbff, #e6f7ff, #fff7e6);
+      background-size: 400% 400%;
+      animation: bgMove 10s ease infinite;
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+    }
+
+    @keyframes bgMove{
+      0%{ background-position:0% 50%; }
+      50%{ background-position:100% 50%; }
+      100%{ background-position:0% 50%; }
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:12px 18px;
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:#fff;
+      box-shadow:0 6px 20px rgba(0,119,182,0.12);
+      border-bottom-left-radius:12px;
+      border-bottom-right-radius:12px;
+    }
+
+    .brand{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      font-weight:900;
+      font-size:1.05rem;
+    }
+
+    .brand img{
+      width:40px;
+      height:40px;
+      border-radius:8px;
+      object-fit:cover;
+    }
+
+    .page{
+      max-width:1100px;
+      margin:28px auto;
+      padding:0 16px;
+    }
+
+    h1{ font-size:2rem; margin:0 0 8px; color:var(--accent-2); font-weight:900; letter-spacing:-0.5px; }
+    h3{ margin:0 0 12px; color:var(--accent-2); font-weight:900; }
+    h4{ margin:0 0 12px; color:var(--accent-2); font-weight:700; }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 380px;
+      gap:20px;
+    }
+
+    @media (max-width:920px){
+      .grid{ grid-template-columns:1fr; }
+      aside{ order:2; }
+    }
+
+    .panel{
+      background:linear-gradient(180deg,#fff,#f4fbff);
+      padding:14px;
+      border-radius:var(--radius);
+      box-shadow:var(--card-shadow);
+    }
+
+    .cart-item{
+      display:flex;
+      gap:12px;
+      align-items:flex-start;
+      padding:14px;
+      border-radius:14px;
+      background: linear-gradient(180deg,#ffffff,#fef9f2);
+      border: 2px solid rgba(255, 170, 0, 0.15);
+      box-shadow: 0 10px 25px rgba(255, 140, 0, 0.08);
+      position: relative;
+      margin-bottom:12px;
+      margin-top:12px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      overflow: visible;
+    }
+
+    .cart-item:hover{
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(255, 140, 0, 0.12);
+    }
+
+    /* ✅ FIXED: Gift badge only for package type */
+    .cart-item[data-type="package"]::before{
+      content:"🎁 FREE GIFT";
+      position:absolute;
+      top:-16px;
+      left:14px;
+      font-size:11px;
+      background: linear-gradient(45deg, #ff3c3c, #ff9a00);
+      color: #fff;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 20px;
+      transform: rotate(8deg);
+      box-shadow: 0 2px 12px rgba(255, 60, 60, 0.7), 0 0 10px rgba(255, 122, 0, 0.5);
+      z-index: 10;
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+
+    .cart-item img{
+      width:92px;
+      height:72px;
+      object-fit:cover;
+      border-radius:8px;
+      flex-shrink:0;
+    }
+
+    .cart-item-details{
+      flex:1;
+    }
+
+    .cart-item h3{
+      margin:0;
+      font-size:0.95rem;
+      color:#0077b6;
+    }
+
+    .cart-item .muted{
+      font-size:0.85rem;
+      color:var(--muted-text);
+      margin-top:4px;
+    }
+
+    .cart-item-id{
+      font-size:0.75rem;
+      color:#888;
+      font-family:monospace;
+    }
+
+    .cart-item-actions{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      margin-top:10px;
+      flex-wrap:wrap;
+    }
+
+    .muted{ color:var(--muted-text); }
+    .btn{
+      border:0;
+      padding:8px 12px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:700;
+      font-family:"Poppins", Arial, sans-serif;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover{
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .btn-primary{
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:#fff;
+    }
+
+    .btn-primary:disabled{
+      opacity:0.5;
+      cursor:not-allowed;
+      transform:none;
+    }
+
+    .btn-danger{
+      color:#b03;
+    }
+
+    .btn-qty{
+      background:rgba(42,109,209,0.06);
+      color:var(--accent-2);
+      padding:6px 10px;
+      min-width:28px;
+      text-align:center;
+    }
+
+    .empty{
+      text-align:center;
+      padding:28px;
+      color:var(--muted-text);
+    }
+
+    .batches{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      margin-top:8px;
+    }
+
+    .batch-item{
+      padding:10px;
+      background:#fff;
+      border-radius:8px;
+      box-shadow:0 6px 18px rgba(10,40,80,0.04);
+      border-left:4px solid var(--accent-2);
+    }
+
+    .batch-title{
+      font-weight:800;
+      color:var(--accent-2);
+      margin-bottom:4px;
+    }
+
+    .batch-codes{
+      font-size:0.75rem;
+      color:var(--muted-text);
+      font-family:monospace;
+      word-break:break-all;
+    }
+
+    .summary-row{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:10px 0;
+      border-bottom:1px solid rgba(0,0,0,0.04);
+    }
+
+    .summary-row:last-child{
+      border-bottom:none;
+      font-weight:900;
+      color:var(--accent-2);
+      font-size:1.1rem;
+      padding-top:12px;
+    }
+
+    .discount-badge{
+      display:inline-block;
+      background:linear-gradient(90deg, #00bfff, #2a6dd1);
+      color:#fff;
+      padding:4px 10px;
+      border-radius:20px;
+      font-size:0.75rem;
+      font-weight:800;
+      margin-top:8px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse{
+      0%, 100%{ opacity:1; }
+      50%{ opacity:0.8; }
+    }
+
+    #checkoutModal{
+      position:fixed;
+      inset:0;
+      background:rgba(2,10,20,0.6);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:200;
+      animation:fadeIn 0.2s ease;
+    }
+
+    #checkoutModal.show{ display:flex; }
+
+    @keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
+
+    .modal-content{
+      background:#fff;
+      width:92%;
+      max-width:520px;
+      border-radius:12px;
+      padding:20px;
+      box-shadow:0 12px 36px rgba(12,46,98,0.16);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp{
+      from{ transform:translateY(20px); opacity:0; }
+      to{ transform:translateY(0); opacity:1; }
+    }
+
+    .modal-content h3{
+      margin:0 0 8px;
+    }
+
+    .modal-content p{
+      margin:0 0 10px;
+      color:var(--muted-text);
+      font-size:0.9rem;
+    }
+
+    .form-group{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-bottom:12px;
+    }
+
+    .form-input,
+    .form-textarea{
+      padding:12px;
+      border-radius:8px;
+      border:1px solid rgba(0,0,0,0.08);
+      font-family:"Poppins", Arial, sans-serif;
+      font-size:0.95rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-input:focus,
+    .form-textarea:focus{
+      outline:none;
+      border-color:var(--accent-2);
+      box-shadow:0 0 0 3px rgba(42,109,209,0.1);
+    }
+
+    .form-textarea{
+      resize:vertical;
+      min-height:80px;
+    }
+
+    .modal-actions{
+      display:flex;
+      gap:10px;
+      justify-content:flex-end;
+      margin-top:16px;
+    }
+
+    .link-btn{
+      color:var(--accent-2);
+      text-decoration:none;
+      cursor:pointer;
+      font-weight:700;
+    }
+
+    .link-btn:hover{
+      text-decoration:underline;
+    }
+
+    .message-preview{
+      white-space:pre-wrap;
+      word-break:break-word;
+      color:var(--muted-text);
+      font-size:0.85rem;
+      font-family:monospace;
+      line-height:1.5;
+    }
+
+    @media (max-width:768px){
+      .grid{
+        grid-template-columns:1fr;
+      }
+      .modal-content{
+        width:95%;
+        padding:16px;
+      }
+      .cart-item{
+        flex-direction:column;
+      }
+      .cart-item img{
+        width:100%;
+        height:150px;
+      }
+      .cart-item[data-type="package"]::before{
+        top:-14px;
+        left:8px;
+        font-size:10px;
+        padding: 4px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="https://i.ibb.co.com/mF27dYLT/Untitled-design-1.png" alt="Wonder Gallery Logo" title="Wonder Gallery">
+      <div>Wonder Gallery — Checkout</div>
+    </div>
+  </header>
+
+  <main class="page">
+    <h1>Your Order</h1>
+    <p class="muted">Review your items, generate batch codes, and create your order. We'll contact you at the number/email you provide.</p>
+
+    <div class="grid" role="region" aria-label="Checkout content">
+      <div>
+        <section class="panel">
+          <h3>Cart Items</h3>
+          <div id="cartContainer" role="list" aria-label="Cart items list"></div>
+          <div id="cartEmpty" class="empty" style="display:none" role="status" aria-live="polite">Your cart is empty.</div>
+
+          <div style="display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap">
+            <button id="generateBatchesBtn" class="btn btn-primary" disabled aria-label="Generate batch codes and create order">
+              Generate Batch Codes & Create Order
+            </button>
+            <button id="clearCartBtn" class="btn btn-danger" aria-label="Clear all items from cart">Clear Cart</button>
+            <div class="muted" style="margin-left:auto" id="cartCountText" aria-live="polite">0 items</div>
+          </div>
+        </section>
+
+        <section class="panel" style="margin-top:14px">
+          <strong style="color:var(--accent-2)">Message Preview</strong>
+          <div id="messagePreview" class="message-preview" style="margin-top:8px" role="status" aria-live="polite">No checkout started.</div>
+        </section>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <h4>Order Summary</h4>
+
+          <div class="summary-row">
+            <span>Items</span>
+            <span id="summaryItems" aria-label="Total items">0</span>
+          </div>
+
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span id="summarySubtotal" aria-label="Subtotal price">৳0.00</span>
+          </div>
+
+          <div class="summary-row">
+            <span>Delivery</span>
+            <span id="summaryShipping" aria-label="Shipping cost">Will be announced</span>
+          </div>
+
+          <div class="summary-row">
+            <span>Discount</span>
+            <span id="summaryDiscount" aria-label="Discount applied" style="color:#27ae60; font-weight:800;">৳0.00</span>
+          </div>
+
+          <div class="summary-row">
+            <span>Total</span>
+            <span id="summaryTotal" aria-label="Final total price">৳0.00</span>
+          </div>
+
+          <div id="discountMsg"></div>
+          <div id="batchesContainer"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-content">
+      <h3 id="modalTitle">Confirm Your Order</h3>
+      <p>Please provide your contact information so we can reach you about your order.</p>
+
+      <div class="form-group">
+        <label for="userContact" style="font-weight:700; color:var(--accent-2);">Phone or Email *</label>
+        <input
+          id="userContact"
+          class="form-input"
+          placeholder="e.g. +880 1234 567890 or name@email.com"
+          aria-required="true"
+          aria-label="Your phone number or email address"
+        >
+        <small class="muted" style="font-size:0.8rem;">We'll use this to contact you about your order.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="orderNote" style="font-weight:700; color:var(--accent-2);">Order Note (Optional)</label>
+        <textarea
+          id="orderNote"
+          class="form-textarea"
+          placeholder="Any special requests or notes? (e.g. delivery timing, color preference, etc.)"
+          aria-label="Additional order notes"
+        ></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button id="cancelCheckout" class="btn" aria-label="Cancel order creation">Cancel</button>
+        <button id="confirmCheckout" class="btn btn-primary" aria-label="Confirm and create order">Create Order</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+  <script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAAxd5YMkan5xfiIoR8yGOhVg168ZZoFqY",
+    authDomain: "wonder-collection.firebaseapp.com",
+    projectId: "wonder-collection",
+    storageBucket: "wonder-collection.firebasestorage.app",
+    messagingSenderId: "480185560736",
+    appId: "1:480185560736:web:9ec6ac3767454cf060a3c5",
+    measurementId: "G-QNRX57G91N"
+  };
+  const TRY_FIRESTORE = true;
+
+  const MOCK_ORDERS_KEY = 'wg_mock_orders_v1';
+  const CART_STORAGE_KEY = 'wg_cart_v1';
+
+  const cartContainer = document.getElementById('cartContainer');
+  const cartEmpty = document.getElementById('cartEmpty');
+  const generateBtn = document.getElementById('generateBatchesBtn');
+  const clearCartBtn = document.getElementById('clearCartBtn');
+  const cartCountText = document.getElementById('cartCountText');
+  const messagePreview = document.getElementById('messagePreview');
+  const batchesContainer = document.getElementById('batchesContainer');
+  const checkoutModal = document.getElementById('checkoutModal');
+  const userContactInput = document.getElementById('userContact');
+  const orderNoteInput = document.getElementById('orderNote');
+  const cancelCheckout = document.getElementById('cancelCheckout');
+  const confirmCheckout = document.getElementById('confirmCheckout');
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[m]));
+  }
+
+  function sanitizePhoneForStorage(s) {
+    return (s || '').trim();
+  }
+
+  function isValidContact(s) {
+    const trimmed = (s || '').trim();
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+    const isPhone = trimmed.length >= 7;
+    return isEmail || isPhone;
+  }
+
+  function generateCode(prefix = 'ITM', idx = 0) {
+    const safePrefix = (prefix || 'ITM').toString()
+      .replace(/[^A-Z0-9]/gi, '')
+      .slice(0, 4)
+      .toUpperCase() || 'ITM';
+    const timePart = Date.now().toString(36).toUpperCase().slice(-5);
+    const randPart = Math.random().toString(36).substr(2, 2).toUpperCase();
+    const indexPart = ('0' + (idx + 1)).slice(-2);
+    return `${safePrefix}-${timePart}${randPart}${indexPart}`;
+  }
+
+  function readCart() {
+    try {
+      const raw = localStorage.getItem(CART_STORAGE_KEY) || localStorage.getItem('wg_cart') || '[]';
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && Array.isArray(parsed.items)) return parsed.items;
+    } catch (e) {
+      console.error('readCart error:', e);
+    }
+    return [];
+  }
+
+  function writeCart(c) {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(c));
+    } catch (e) {
+      console.warn('writeCart error:', e);
+    }
+  }
+
+  function readMockOrders() {
+    try {
+      return JSON.parse(localStorage.getItem(MOCK_ORDERS_KEY) || '[]');
+    } catch (e) {
+      console.error('readMockOrders error:', e);
+      return [];
+    }
+  }
+
+  function writeMockOrders(arr) {
+    try {
+      localStorage.setItem(MOCK_ORDERS_KEY, JSON.stringify(arr));
+      localStorage.setItem(MOCK_ORDERS_KEY + '_updatedAt', Date.now().toString());
+    } catch (e) {
+      console.warn('writeMockOrders error:', e);
+    }
+  }
+
+  function renderCart() {
+    const cart = readCart();
+    cartContainer.innerHTML = '';
+
+    if (!cart || cart.length === 0) {
+      cartEmpty.style.display = 'block';
+      generateBtn.disabled = true;
+      cartCountText.textContent = '0 items';
+      document.getElementById('summaryItems').textContent = '0';
+      document.getElementById('summarySubtotal').textContent = '৳0.00';
+      document.getElementById('summaryDiscount').textContent = '৳0.00';
+      document.getElementById('summaryTotal').textContent = '৳0.00';
+      document.getElementById('summaryShipping').textContent = 'Will be announced';
+      document.getElementById('discountMsg').innerHTML = '';
+      messagePreview.textContent = 'No checkout started.';
+      batchesContainer.innerHTML = '';
+      return;
+    }
+
+    cartEmpty.style.display = 'none';
+    generateBtn.disabled = false;
+
+    let totalQty = 0;
+    let subtotal = 0;
+
+    cart.forEach(item => {
+      totalQty += Number(item.qty || 0);
+      subtotal += Number(item.price || 0) * Number(item.qty || 0);
+
+      const el = document.createElement('div');
+      el.className = 'cart-item';
+      el.setAttribute('role', 'listitem');
+      
+      // ✅ FIXED: Ensure type is properly set on data attribute
+      const itemType = (item.type || '').toLowerCase().trim();
+      el.setAttribute('data-type', itemType);
+
+      el.innerHTML = `
+        <img src="${escapeHtml(item.image || '')}" alt="${escapeHtml(item.title || '')}" loading="lazy">
+        <div class="cart-item-details">
+          <h3>${escapeHtml(item.title)}</h3>
+          <div class="muted">
+            <strong>৳${Number(item.price || 0).toFixed(2)}</strong>
+            ${item.type ? ` · <span style="text-transform:capitalize; font-weight:700; color:var(--accent-2);">${escapeHtml(item.type)}</span>` : ''}
+          </div>
+          <div class="cart-item-id">ID: ${escapeHtml(item.id || 'unknown')}</div>
+          <div class="cart-item-actions">
+            <button data-action="dec" class="btn btn-qty" aria-label="Decrease quantity">−</button>
+            <span style="min-width:32px; text-align:center; font-weight:800; font-size:1rem;" aria-live="polite">${item.qty}</span>
+            <button data-action="inc" class="btn btn-qty" aria-label="Increase quantity">+</button>
+            <button data-action="remove" class="btn btn-danger" aria-label="Remove from cart">✕ Remove</button>
+          </div>
+        </div>
+      `;
+
+      el.querySelector('[data-action="inc"]').addEventListener('click', () => {
+        item.qty = Number(item.qty || 0) + 1;
+        writeCart(cart);
+        renderCart();
+      });
+
+      el.querySelector('[data-action="dec"]').addEventListener('click', () => {
+        item.qty = Math.max(1, Number(item.qty || 0) - 1);
+        writeCart(cart);
+        renderCart();
+      });
+
+      el.querySelector('[data-action="remove"]').addEventListener('click', () => {
+        const newCart = cart.filter(c => c.id !== item.id);
+        writeCart(newCart);
+        renderCart();
+      });
+
+      cartContainer.appendChild(el);
+    });
+
+    let discount = 0;
+    if (subtotal >= 1000) {
+      discount = subtotal * 0.05;
+    }
+
+    const shipping = subtotal >= 200 ? 0 : (subtotal === 0 ? 0 : 80);
+    const finalTotal = subtotal - discount + shipping;
+
+    cartCountText.textContent = `${totalQty} item${totalQty === 1 ? '' : 's'}`;
+    document.getElementById('summaryItems').textContent = totalQty.toString();
+    document.getElementById('summarySubtotal').textContent = `৳${subtotal.toFixed(2)}`;
+    document.getElementById('summaryDiscount').textContent = `৳${discount.toFixed(2)}`;
+    document.getElementById('summaryShipping').textContent = shipping === 0 ? 'FREE' : `৳${shipping.toFixed(2)}`;
+    document.getElementById('summaryTotal').textContent = `৳${finalTotal.toFixed(2)}`;
+
+    const discountMsg = document.getElementById('discountMsg');
+    if (discount > 0) {
+      discountMsg.innerHTML = '<div class="discount-badge">🎉 5% discount applied!</div>';
+    } else {
+      discountMsg.innerHTML = '';
+    }
+
+    messagePreview.textContent = `Ready to create order. ${totalQty} item${totalQty === 1 ? '' : 's'} — total ৳${finalTotal.toFixed(2)}.`;
+    if (discount > 0) {
+      messagePreview.textContent += '\n🎉 5% discount applied!';
+    }
+  }
+
+  function generateBatchesForCart() {
+    const cart = readCart();
+    const batches = (cart || []).map(item => {
+      const prefix = (item.id || item.title || 'ITM').toString()
+        .replace(/[^A-Z0-9]/gi, '')
+        .slice(0, 4)
+        .toUpperCase() || 'ITM';
+      const codes = [];
+      for (let i = 0; i < Number(item.qty || 0); i++) {
+        codes.push(generateCode(prefix, i));
+      }
+      return {
+        productId: item.id,
+        title: item.title,
+        type: item.type || 'piece',
+        qty: Number(item.qty || 0),
+        price: Number(item.price || 0),
+        codes
+      };
+    });
+    return batches;
+  }
+
+  function showBatchesInUI(batches) {
+    batchesContainer.innerHTML = '';
+    if (!batches || !batches.length) return;
+
+    const title = document.createElement('div');
+    title.style.fontWeight = '800';
+    title.style.marginBottom = '8px';
+    title.style.marginTop = '12px';
+    title.style.color = 'var(--accent-2)';
+    title.textContent = 'Generated Batch Codes';
+    batchesContainer.appendChild(title);
+
+    batches.forEach((b, idx) => {
+      const div = document.createElement('div');
+      div.className = 'batch-item';
+      div.innerHTML = `
+        <div class="batch-title">
+          ${escapeHtml(b.title)} × ${b.qty}
+          ${(b.type || '').toLowerCase() === 'package' ? ' <span style="color:#ff9a00; font-size:0.8rem;">🎁 PACKAGE</span>' : ''}
+        </div>
+        <div class="batch-codes">${escapeHtml((b.codes || []).join(', '))}</div>
+      `;
+      batchesContainer.appendChild(div);
+    });
+  }
+
+  generateBtn.addEventListener('click', () => {
+    const batches = generateBatchesForCart();
+    showBatchesInUI(batches);
+    userContactInput.value = '';
+    orderNoteInput.value = '';
+    checkoutModal.classList.add('show');
+    userContactInput.focus();
+  });
+
+  cancelCheckout.addEventListener('click', () => {
+    checkoutModal.classList.remove('show');
+  });
+
+  clearCartBtn.addEventListener('click', () => {
+    if (confirm('Clear your cart? This cannot be undone.')) {
+      writeCart([]);
+      renderCart();
+    }
+  });
+
+  let firebaseDb = null;
+  let firebaseReady = false;
+
+  async function ensureFirebase() {
+    if (firebaseReady) return { db: firebaseDb };
+
+    try {
+      if (!window.firebase) {
+        console.error('Firebase SDK not loaded');
+        return null;
+      }
+
+      firebase.initializeApp(firebaseConfig);
+      firebaseDb = firebase.firestore();
+      firebaseReady = true;
+      console.log('✓ Firebase initialized');
+      return { db: firebaseDb };
+    } catch (err) {
+      console.error('Firebase init error:', err);
+      return null;
+    }
+  }
+
+  async function createOrder({ batches, contact, note }) {
+    const cart = readCart();
+    const subtotal = batches.reduce((s, b) => s + (Number(b.price || 0) * b.qty), 0);
+
+    let discount = 0;
+    if (subtotal >= 1000) {
+      discount = subtotal * 0.05;
+    }
+
+    const shipping = subtotal >= 200 ? 0 : (subtotal === 0 ? 0 : 80);
+    const total = subtotal - discount + shipping;
+
+    const order = {
+      status: 'new',
+      assignedTo: null,
+      assignedToUid: null,
+      internalNotes: [],
+      items: cart.map(ci => ({
+        productId: ci.id,
+        title: ci.title,
+        type: ci.type || 'piece',
+        price: Number(ci.price || 0),
+        qty: Number(ci.qty || 0)
+      })),
+      batches,
+      customerContact: sanitizePhoneForStorage(contact),
+      customerNote: note || '',
+      subtotal,
+      discount,
+      shipping,
+      total,
+      source: 'client-checkout'
+    };
+
+    if (TRY_FIRESTORE) {
+      try {
+        const { db } = await ensureFirebase();
+        if (!db) {
+          throw new Error('Firestore not available');
+        }
+        order.createdAt = new Date();
+        const docRef = await db.collection('orders').add(order);
+        return { success: true, id: docRef.id, order };
+      } catch (err) {
+        console.error('Firestore write failed:', err);
+        return createMockOrder(order);
+      }
+    } else {
+      return createMockOrder(order);
+    }
+  }
+
+  function createMockOrder(order) {
+    const arr = readMockOrders();
+    order.createdAt = new Date().toISOString();
+    const id = 'MOCK-' + Date.now().toString(36).toUpperCase().slice(-8);
+    arr.unshift({ id, ...order });
+    writeMockOrders(arr);
+    localStorage.setItem(MOCK_ORDERS_KEY + '_lastCreatedId', id);
+    return { success: true, id, order, isMock: true };
+  }
+
+  confirmCheckout.addEventListener('click', async () => {
+    const contact = userContactInput.value.trim();
+    const note = orderNoteInput.value.trim();
+
+    if (!contact) {
+      alert('Please provide a contact (phone or email).');
+      userContactInput.focus();
+      return;
+    }
+
+    if (!isValidContact(contact)) {
+      if (!confirm('Contact looks unusual. Continue anyway?')) {
+        userContactInput.focus();
+        return;
+      }
+    }
+
+    const batches = generateBatchesForCart();
+    if (!batches || batches.length === 0) {
+      alert('Your cart is empty.');
+      return;
+    }
+
+    confirmCheckout.disabled = true;
+    confirmCheckout.textContent = 'Creating order…';
+
+    const res = await createOrder({ batches, contact, note });
+
+    confirmCheckout.disabled = false;
+    confirmCheckout.textContent = 'Create Order';
+
+    if (!res.success) {
+      alert('Failed to create order. Please try again or contact support.');
+      console.error('Order creation failed:', res.error);
+      return;
+    }
+
+    const orderMsg = `Order created successfully!\n\nOrder ID: ${res.id}\n${res.isMock ? '(Mock Mode - Local Storage)\n' : ''}Thank you for your order. We'll contact you shortly.`;
+    alert(orderMsg);
+
+    writeCart([]);
+    renderCart();
+    checkoutModal.classList.remove('show');
+
+    messagePreview.textContent = `Order ${res.id} created at ${new Date().toLocaleString()}\nContact: ${contact}`;
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    console.log('🔄 Rendering cart...');
+    renderCart();
+    if (TRY_FIRESTORE) {
+      ensureFirebase().then(result => {
+        if (result && result.db) {
+          console.log('✓ Firestore ready');
+        } else {
+          console.log('ℹ Using mock orders mode');
+        }
+      });
+    }
+  });
+
+  checkoutModal.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      checkoutModal.classList.remove('show');
+    }
+  });
+
+  checkoutModal.addEventListener('click', (e) => {
+    if (e.target === checkoutModal) {
+      checkoutModal.classList.remove('show');
+    }
+  });
+
+  window._wg_checkout = {
+    readCart,
+    writeCart,
+    generateBatchesForCart,
+    generateCode,
+    readMockOrders,
+    writeMockOrders,
+    renderCart
+  };
+  </script>
+</body>
+</html>
